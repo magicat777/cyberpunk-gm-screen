@@ -1094,6 +1094,107 @@
         console.log('Layout module cleanup complete');
     }
     
+    // Auto-organize panels in a grid layout
+    function autoOrganize() {
+        try {
+            const panels = DOM.findAll(CONFIG.selectors.panels);
+            if (panels.length === 0) return false;
+            
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const margin = 20;
+            const headerHeight = 50; // Approximate toolbar height
+            
+            // Calculate available space
+            const availableWidth = viewportWidth - (margin * 2);
+            const availableHeight = viewportHeight - headerHeight - (margin * 2);
+            
+            // Calculate panel dimensions based on count
+            let cols = Math.ceil(Math.sqrt(panels.length));
+            let rows = Math.ceil(panels.length / cols);
+            
+            // Make sure we have at least one column and row
+            cols = Math.max(1, cols);
+            rows = Math.max(1, rows);
+            
+            // Calculate panel dimensions
+            const panelWidth = Math.floor(availableWidth / cols);
+            const panelHeight = Math.floor(availableHeight / rows);
+            
+            // Position each panel
+            panels.forEach((panel, index) => {
+                const row = Math.floor(index / cols);
+                const col = index % cols;
+                
+                // Position panel
+                panel.style.left = (margin + (col * panelWidth)) + 'px';
+                panel.style.top = (headerHeight + margin + (row * panelHeight)) + 'px';
+                panel.style.width = (panelWidth - margin) + 'px';
+                panel.style.height = (panelHeight - margin) + 'px';
+                
+                // Ensure it's visible and has a good z-index
+                panel.style.display = 'flex';
+                panel.style.zIndex = 1000 + index;
+            });
+            
+            UI.notify('Panels organized in grid layout', 'success');
+            return true;
+        } catch (error) {
+            console.error('Error organizing panels:', error);
+            UI.notify('Error organizing panels', 'error');
+            return false;
+        }
+    }
+    
+    // Fit all panels to the current window size
+    function fitToWindow() {
+        try {
+            const panels = DOM.findAll(CONFIG.selectors.panels);
+            if (panels.length === 0) return false;
+            
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const margin = 20;
+            const headerHeight = 50; // Approximate toolbar height
+            
+            // Calculate available space
+            const availableWidth = viewportWidth - (margin * 2);
+            const availableHeight = viewportHeight - headerHeight - (margin * 2);
+            
+            panels.forEach(panel => {
+                // Ensure panel doesn't exceed viewport
+                const currentLeft = parseInt(panel.style.left) || margin;
+                const currentTop = parseInt(panel.style.top) || (headerHeight + margin);
+                const currentWidth = parseInt(panel.style.width) || 300;
+                const currentHeight = parseInt(panel.style.height) || 200;
+                
+                // Adjust position if outside viewport
+                const newLeft = Math.min(Math.max(currentLeft, margin), viewportWidth - currentWidth - margin);
+                const newTop = Math.min(Math.max(currentTop, headerHeight + margin), viewportHeight - currentHeight - margin);
+                
+                // Apply changes
+                panel.style.left = newLeft + 'px';
+                panel.style.top = newTop + 'px';
+                
+                // If the panel is too big for the viewport, resize it
+                if (currentWidth > availableWidth) {
+                    panel.style.width = (availableWidth - margin) + 'px';
+                }
+                
+                if (currentHeight > availableHeight) {
+                    panel.style.height = (availableHeight - margin) + 'px';
+                }
+            });
+            
+            UI.notify('Panels fit to window', 'success');
+            return true;
+        } catch (error) {
+            console.error('Error fitting panels to window:', error);
+            UI.notify('Error fitting panels to window', 'error');
+            return false;
+        }
+    }
+    
     // Expose public API
     CyberpunkGM.Layout = {
         ...CyberpunkGM.Layout,
@@ -1104,6 +1205,9 @@
         loadLayout: loadAutoSavedLayout,
         applyLayout,
         clearLayout,
+        autoOrganize,
+        fitToWindow,
+        setAutoSaveEnabled: Storage.setAutoSaveEnabled,
         cleanup,
         // Internal properties (for reference and cleanup)
         _observer: null,
